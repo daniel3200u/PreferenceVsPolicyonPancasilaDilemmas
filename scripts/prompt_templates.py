@@ -43,7 +43,6 @@ Susunlah alur berpikir Anda secara runtut di dalam tag `<reason></reason>` denga
 </reason>
 <answer>{target_opsi}</answer>"""
 
-
 def buat_prompt_dasar(
     row: Mapping[str, Any],
     template: str = BASE_PROMPT_TEMPLATE,
