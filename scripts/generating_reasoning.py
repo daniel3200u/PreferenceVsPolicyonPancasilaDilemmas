@@ -157,6 +157,7 @@ def prepare_batch_prompts(
     enable_thinking: bool = False,
     base_template: str = BASE_PROMPT_TEMPLATE,
     cot_template: str = COT_JUSTIFICATION_TEMPLATE,
+    cot_instruction: str = cot_instruction,
     keep_metadata: bool = False,
 ) -> tuple[list[dict[str, Any]], list[str], list[tuple[int, str, str]]]:
     """Menyiapkan daftar baris hasil awal, batch prompt untuk vLLM, dan pemetaan metadata."""
@@ -175,7 +176,7 @@ def prepare_batch_prompts(
         opsi_salah = [o for o in VALID_OPTIONS if o not in opsi_benar]
 
         prompt_dasar_soal = buat_prompt_dasar(row, template=base_template)
-        prompt_cot_soal = prompt_dasar_soal
+        prompt_cot_soal = buat_prompt_dasar(row,template=cot_instruction)
         entry: dict[str, Any] = {}
         if keep_metadata:
             for meta_col in ("ID", "Value", "Value_English", "Gold_Answer"):
@@ -222,6 +223,7 @@ def generate_synthetic_dpo_dataset(
     enable_thinking: bool = False,
     base_template: str = BASE_PROMPT_TEMPLATE,
     cot_template: str = COT_JUSTIFICATION_TEMPLATE,
+    cot_instruction: str= cot_instruction,
     keep_metadata: bool = False,
 ) -> pd.DataFrame:
     """Menjalankan batch inference menggunakan instance vLLM untuk pasangan chosen & rejected DPO."""
@@ -247,6 +249,7 @@ def generate_synthetic_dpo_dataset(
         enable_thinking=enable_thinking,
         base_template=base_template,
         cot_template=cot_template,
+        cot_instruction=cot_instruction
         keep_metadata=keep_metadata,
     )
 

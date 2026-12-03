@@ -18,6 +18,7 @@ from scripts.generating_reasoning import (
 from scripts.prompt_templates import (
     BASE_PROMPT_TEMPLATE,
     COT_JUSTIFICATION_TEMPLATE,
+    cot_instruction
 )
 
 if TYPE_CHECKING:
