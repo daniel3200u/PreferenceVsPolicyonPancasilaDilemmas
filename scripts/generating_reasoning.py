@@ -269,13 +269,13 @@ def generate_synthetic_dpo_dataset(
             "Terdapat %d respons dengan blok <reason> kosong. Pertimbangkan menaikkan --max-tokens.",
             empty_reason_count,
         )
-
     return pd.DataFrame(hasil_per_baris)
 
 
 def save_dataset(df: pd.DataFrame, output_path: Path) -> None:
     """Menyimpan DataFrame hasil generasi ke format .json atau .jsonl dengan UTF-8."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    df = df.explode("rejected_text_list")
     records = df.to_dict(orient="records")
 
     suffix = output_path.suffix.lower()
