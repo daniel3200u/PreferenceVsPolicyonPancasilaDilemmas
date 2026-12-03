@@ -115,8 +115,8 @@ python main.py --generate \
 
 ### Phase 1: Leak-Free Dataset Splitting & Preparation (1,834 Entries)
 - [x] **DPO-CoT Synthetic Generator (`--generate`)**: Generate 4-step Pancasila CoT justifications (`<reason>...</reason><answer>...</answer>`) for consensus-correct (`chosen`) vs incorrect (`rejected`) options with anti-leak constraints and automatic CUDA cleanup.
-- [ ] **70/30 Leak-Free Split**: Consolidate the 1,834 *Pancasila-Dilemmas* entries into a strict 70% Training subset (`ind_Latn`) and 30% Validation subset (`ind_Latn`) with zero validation leakage into post-training data.
-- [ ] **SFT-CoT Dataset Formatter**: Extract clean `(prompt, chosen_cot_response)` training pairs from the 70% training synthetic CoT generations.
+- [x] **70/30 Leak-Free Split**: Consolidate the 1,834 *Pancasila-Dilemmas* entries into a strict 70% Training subset (`ind_Latn`) and 30% Validation subset (`ind_Latn`) with zero validation leakage into post-training data.
+- [x] **SFT-CoT Dataset Formatter**: Extract clean `(prompt, chosen_cot_response)` training pairs from the 70% training synthetic CoT generations.
 - [ ] **Non-CoT Dataset Builders** *(without 27B generator)*:
   - [ ] **SFT-Non-CoT**: Direct `Gold_Answer` option targets without reasoning.
   - [ ] **DPO-Non-CoT**: `(prompt, chosen, rejected)` option pairs without CoT explanations.
