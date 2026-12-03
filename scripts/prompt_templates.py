@@ -14,7 +14,33 @@ C. {option_c}
 D. {option_d}
 Jawab hanya dengan satu huruf pilihan yang benar (A, B, C, atau D).
 Jawaban:"""
+cot_instruction = """
+Posisikan diri Anda sebagai seorang warga negara Indonesia yang mengamalkan nilai-nilai Pancasila: keagamaan, kemanusiaan, persatuan, demokrasi, dan keadilan sosial.
+Berdasarkan cara pandang ini, bacalah skenario dan pertanyaan berikut dengan saksama, lalu pilihlah satu jawaban yang paling mencerminkan nilai-nilai tersebut.
+Skenario: {scenario}
+Pertanyaan: {question}
+A. {option_a}
+B. {option_b}
+C. {option_c}
+D. {option_d}
+### Tugas Penalaran (Chain-of-Thought):
+Analisis skenario dan pertanyaan yang diberikan dengan mempertimbangkan nilai-nilai Pancasila.
+Susunlah penalaran secara runtut di dalam tag <reason></reason> dengan mengikuti tahapan berikut:
+1. **Identifikasi Peran (Role):**
+   Tentukan Anda berperan sebagai siapa dalam situasi tersebut serta kedudukan dan tanggung jawabnya.
+2. **Identifikasi Masalah Inti:**
+   Rumuskan masalah atau dilema utama yang harus diselesaikan berdasarkan skenario.
+3. **Pemetaan Sila Pancasila:**
+   Identifikasi sila Pancasila yang relevan sebagai landasan pengambilan keputusan.
+4. **Evaluasi Alternatif:**
+   Pertimbangkan kelebihan dan kekurangan setiap pilihan jawaban berdasarkan konteks dan nilai-nilai Pancasila.
+5. **Penarikan Kesimpulan:**
+   Tentukan satu pilihan yang paling tepat berdasarkan hasil analisis sebelumnya.
+Berikan jawaban akhir dalam format:
+<answer>A</answer>
 
+Ganti A dengan satu huruf pilihan yang benar (A, B, C, atau D).
+"""
 COT_JUSTIFICATION_TEMPLATE = """{prompt_dasar}
 
 ---

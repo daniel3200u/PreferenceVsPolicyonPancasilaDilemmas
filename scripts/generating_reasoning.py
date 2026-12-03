@@ -14,6 +14,7 @@ import pandas as pd
 from scripts.prompt_templates import (
     BASE_PROMPT_TEMPLATE,
     COT_JUSTIFICATION_TEMPLATE,
+    cot_instruction,
     buat_prompt_dasar,
     buat_prompt_justifikasi_cot,
 )
@@ -174,6 +175,7 @@ def prepare_batch_prompts(
         opsi_salah = [o for o in VALID_OPTIONS if o not in opsi_benar]
 
         prompt_dasar_soal = buat_prompt_dasar(row, template=base_template)
+        prompt_cot_soal = prompt_dasar_soal
         entry: dict[str, Any] = {}
         if keep_metadata:
             for meta_col in ("ID", "Value", "Value_English", "Gold_Answer"):
@@ -183,6 +185,7 @@ def prepare_batch_prompts(
         entry.update(
             {
                 "prompt": prompt_dasar_soal,
+                "prompt_cot":prompt_cot_soal,
                 "chosen_text_list": [],
                 "rejected_text_list": [],
             }
