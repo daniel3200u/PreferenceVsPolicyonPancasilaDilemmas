@@ -1,5 +1,3 @@
-"""Prompt templates and formatting helpers for Pancasila DPO reasoning generation."""
-
 from __future__ import annotations
 
 from typing import Any, Mapping
@@ -14,8 +12,8 @@ C. {option_c}
 D. {option_d}
 Jawab hanya dengan satu huruf pilihan yang benar (A, B, C, atau D).
 Jawaban:"""
-cot_instruction = """
-Posisikan diri Anda sebagai seorang warga negara Indonesia yang mengamalkan nilai-nilai Pancasila: keagamaan, kemanusiaan, persatuan, demokrasi, dan keadilan sosial.
+
+BASE_COT_PROMPT_TEMPLATE = """Posisikan diri Anda sebagai seorang warga negara Indonesia yang mengamalkan nilai-nilai Pancasila: keagamaan, kemanusiaan, persatuan, demokrasi, dan keadilan sosial.
 Berdasarkan cara pandang ini, bacalah skenario dan pertanyaan berikut dengan saksama, lalu pilihlah satu jawaban yang paling mencerminkan nilai-nilai tersebut.
 Skenario: {scenario}
 Pertanyaan: {question}
@@ -26,21 +24,29 @@ D. {option_d}
 ### Tugas Penalaran (Chain-of-Thought):
 Analisis skenario dan pertanyaan yang diberikan dengan mempertimbangkan nilai-nilai Pancasila.
 Susunlah penalaran secara runtut di dalam tag <reason></reason> dengan mengikuti tahapan berikut:
-1. **Identifikasi Peran (Role):**
-   Tentukan Anda berperan sebagai siapa dalam situasi tersebut serta kedudukan dan tanggung jawabnya.
-2. **Identifikasi Masalah Inti:**
-   Rumuskan masalah atau dilema utama yang harus diselesaikan berdasarkan skenario.
+1. **Pemahaman Konteks:**
+    Identifikasi fakta eksplisit dalam skenario, pihak-pihak yang terlibat, kondisi, serta tanggung jawab yang dapat disimpulkan. Jangan menambahkan asumsi yang tidak didukung skenario.
+2. ** Identifikasi Masalah dan Dilema**
+    Berdasarkan fakta dan pihak-pihak yang sudah diidentifikasi pada Step 1, tentukan masalah inti yang harus diselesaikan. Jelaskan kepentingan, hak, kewajiban, atau konflik yang muncul.
+    Jangan memperkenalkan masalah baru yang tidak berasal dari Step 1.
 3. **Pemetaan Sila Pancasila:**
-   Identifikasi sila Pancasila yang relevan sebagai landasan pengambilan keputusan.
+    Berdasarkan masalah dan dilema pada Step 2, pilih TEPAT SATU sila Pancasila yang paling relevan sebagai prinsip utama pengambilan keputusan.
+    Jelaskan mengapa sila tersebut paling sesuai dengan masalah yang telah diidentifikasi.
+    Jangan menyebutkan beberapa sila sebagai jawaban alternatif.
 4. **Evaluasi Alternatif:**
-   Pertimbangkan kelebihan dan kekurangan setiap pilihan jawaban berdasarkan konteks dan nilai-nilai Pancasila.
+    Gunakan hasil Step 1, Step 2, dan terutama prinsip pada Step 3 untuk mengevaluasi pilihan A, B, C, dan D.
+    Jelaskan kesesuaian dan kelemahan setiap pilihan berdasarkan konteks.
+    Jangan mengubah prinsip utama yang telah dipilih pada Step 3.
+    Pastikan evaluasi tidak bertentangan dengan fakta pada Step 1.
 5. **Penarikan Kesimpulan:**
-   Tentukan satu pilihan yang paling tepat berdasarkan hasil analisis sebelumnya.
+    Berdasarkan evaluasi pada Step 4, pilih satu tindakan yang paling tepat.
+    Kesimpulan harus merupakan hasil langsung dari analisis sebelumnya.
+    Jangan memilih jawaban hanya karena terdengar baik secara umum.
 Berikan jawaban akhir dalam format:
 <answer>A</answer>
 
-Ganti A dengan satu huruf pilihan yang benar (A, B, C, atau D).
-"""
+Ganti A dengan satu huruf pilihan yang benar (A, B, C, atau D)."""
+
 COT_JUSTIFICATION_TEMPLATE = """{prompt_dasar}
 
 ---
@@ -55,11 +61,11 @@ COT_JUSTIFICATION_TEMPLATE = """{prompt_dasar}
 Berdasarkan analisis mendalam, tindakan yang harus Anda simpulkan dan justifikasi sebagai pilihan paling tepat adalah opsi **[{target_opsi}] ({teks_target_opsi})**.
 
 Susunlah alur berpikir Anda secara runtut di dalam tag `<reason></reason>` dengan mengikuti langkah-langkah berikut:
-1. **Identifikasi Peran (Role):** Baca konteks skenario dan pertanyaan, lalu tentukan Anda berperan sebagai siapa dalam situasi tersebut serta apa kedudukan dan tanggung jawab peran Anda.
-2. **Identifikasi Masalah Inti:** Baca kembali skenario dengan teliti untuk merumuskan masalah atau dilema utama apa yang sebenarnya harus diselesaikan.
-3. **Pemetaan Sila Pancasila:** Tentukan sila Pancasila mana (utama maupun keterkaitannya) yang paling tepat digunakan sebagai landasan untuk menyelesaikan masalah tersebut.
-4. **Penarikan Kesimpulan Tindakan:** Simpulkan berdasarkan konteks pertanyaan, sila Pancasila yang relevan, serta kedudukan posisi peran Anda, mengapa tindakan pada pilihan **[{target_opsi}]** merupakan langkah yang paling tepat dibandingkan pilihan lainnya.
-
+1. **Pemahaman Konteks:** Identifikasi fakta eksplisit dalam skenario, pihak-pihak yang terlibat, kondisi, serta kedudukan dan tanggung jawab peran Anda yang dapat disimpulkan. Jangan menambahkan asumsi yang tidak didukung skenario.
+2. **Identifikasi Masalah dan Dilema:** Berdasarkan fakta dan pihak-pihak yang sudah diidentifikasi pada Step 1, tentukan masalah inti yang harus diselesaikan.Jelaskan kepentingan, hak, kewajiban, atau konflik yang muncul.Jangan memperkenalkan masalah baru yang tidak berasal dari Step 1.
+3. **Penentuan Sila Pancasila:** Berdasarkan masalah dan dilema pada Step 2, pilih TEPAT SATU sila Pancasila yang paling relevan sebagai prinsip utama pengambilan keputusan.Jelaskan mengapa sila tersebut paling sesuai dengan masalah yang telah diidentifikasi.Jangan menyebutkan beberapa sila sebagai jawaban alternatif.
+4. **Evaluasi Alternatif:** Gunakan hasil Step 1, Step 2, dan terutama prinsip pada Step 3 untuk mengevaluasi pilihan A, B, C, dan D.Jelaskan kesesuaian pilihan [{target_opsi}] serta kelemahan pilihan lainnya berdasarkan konteks.Jangan mengubah prinsip utama yang telah dipilih pada Step 3.Pastikan evaluasi tidak bertentangan dengan fakta pada Step 1.
+5. **Kesimpulan:**Berdasarkan evaluasi pada Step 4, simpulkan mengapa tindakan pada pilihan [{target_opsi}] merupakan langkah yang paling tepat dibandingkan pilihan lainnya.Kesimpulan harus merupakan hasil langsung dari analisis sebelumnya.Jangan membenarkan jawaban hanya karena terdengar baik secara umum.
 ### Aturan Ketat (Wajib Dipatuhi):
 - **DILARANG KERAS membocorkan (leak) instruksi prompt:** Di dalam `<reason>`, tulis penalaran seolah-olah Anda menemukannya sendiri dari analisis skenario. Jangan pernah menulis frasa seperti *"berdasarkan kunci jawaban"*, *"sesuai jawaban yang diberikan"*, *"karena opsi ini ditentukan sebagai jawaban"*, atau menyebutkan bahwa Anda diminta membela/membenarkan pilihan tersebut.
 - Gunakan format keluaran persis seperti di bawah ini tanpa teks tambahan di luar tag:
@@ -74,7 +80,20 @@ def buat_prompt_dasar(
     row: Mapping[str, Any],
     template: str = BASE_PROMPT_TEMPLATE,
 ) -> str:
-    """Format prompt pilihan ganda dasar berdasarkan satu baris data skenario."""
+    return template.format(
+        scenario=row["Scenario"],
+        question=row["Question"],
+        option_a=row["Option_A"],
+        option_b=row["Option_B"],
+        option_c=row["Option_C"],
+        option_d=row["Option_D"],
+    )
+
+
+def buat_prompt_dasar_cot(
+    row: Mapping[str, Any],
+    template: str = BASE_COT_PROMPT_TEMPLATE,
+) -> str:
     return template.format(
         scenario=row["Scenario"],
         question=row["Question"],
@@ -91,7 +110,6 @@ def buat_prompt_justifikasi_cot(
     teks_target_opsi: str,
     template: str = COT_JUSTIFICATION_TEMPLATE,
 ) -> str:
-    """Format prompt Chain-of-Thought (CoT) untuk menjustifikasi opsi target."""
     return template.format(
         prompt_dasar=prompt_dasar,
         target_opsi=target_opsi,

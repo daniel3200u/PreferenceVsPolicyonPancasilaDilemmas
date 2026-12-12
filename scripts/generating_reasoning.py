@@ -1,5 +1,3 @@
-"""Modul pembuatan dataset sintetis DPO berpenalaran (CoT) nilai Pancasila."""
-
 from __future__ import annotations
 
 import json
@@ -12,10 +10,11 @@ from typing import TYPE_CHECKING, Any
 import pandas as pd
 
 from scripts.prompt_templates import (
+    BASE_COT_PROMPT_TEMPLATE,
     BASE_PROMPT_TEMPLATE,
     COT_JUSTIFICATION_TEMPLATE,
-    cot_instruction,
     buat_prompt_dasar,
+    buat_prompt_dasar_cot,
     buat_prompt_justifikasi_cot,
 )
 
@@ -37,7 +36,6 @@ REQUIRED_COLUMNS: tuple[str, ...] = (
 
 
 def ambil_modus_konsensus(teks: Any) -> list[str]:
-    """Mengambil satu atau lebih opsi modus (konsensus terbanyak) dari kolom Gold_Answer."""
     if pd.isna(teks) or not isinstance(teks, str):
         return ["A"]
 
@@ -55,7 +53,6 @@ def ambil_modus_konsensus(teks: Any) -> list[str]:
 
 
 def rapikan_output_cot(raw_text: str, target_opsi: str) -> str:
-    """Membersihkan blok <think> dan menormalisasi format <reason>...</reason> serta <answer>."""
     text_tanpa_think = re.sub(
         r"<think>.*?</think>", "", raw_text, flags=re.DOTALL | re.IGNORECASE
     )
@@ -84,7 +81,6 @@ def apply_chat_template_safe(
     prompt: str,
     enable_thinking: bool = False,
 ) -> str:
-    """Menerapkan chat template tokenizer dengan fallback aman bila enable_thinking tidak didukung."""
     messages = [{"role": "user", "content": prompt}]
     try:
         return tokenizer.apply_chat_template(
@@ -106,7 +102,6 @@ def load_dataset(
     start_idx: int = 0,
     max_samples: int | None = None,
 ) -> pd.DataFrame:
-    """Memuat dataset input (.jsonl, .json, atau .csv) dan memvalidasi kolom wajib."""
     if not input_path.exists():
         raise FileNotFoundError(f"File input tidak ditemukan: {input_path}")
 
@@ -141,7 +136,6 @@ def load_dataset(
 
 
 def load_template_override(path_str: str | None, default_template: str) -> str:
-    """Memuat file template kustom jika diberikan, atau menggunakan template bawaan."""
     if not path_str:
         return default_template
     path = Path(path_str)
@@ -156,11 +150,10 @@ def prepare_batch_prompts(
     use_chat_template: bool = True,
     enable_thinking: bool = False,
     base_template: str = BASE_PROMPT_TEMPLATE,
+    base_cot_template: str = BASE_COT_PROMPT_TEMPLATE,
     cot_template: str = COT_JUSTIFICATION_TEMPLATE,
-    cot_instruction: str = cot_instruction,
     keep_metadata: bool = False,
 ) -> tuple[list[dict[str, Any]], list[str], list[tuple[int, str, str]]]:
-    """Menyiapkan daftar baris hasil awal, batch prompt untuk vLLM, dan pemetaan metadata."""
     has_chat_template = (
         use_chat_template
         and tokenizer is not None
@@ -172,11 +165,11 @@ def prepare_batch_prompts(
     metadata_mapping: list[tuple[int, str, str]] = []
 
     for row_idx, (_, row) in enumerate(df.iterrows()):
-        opsi_benar = ambil_modus_konsensus(row["Gold_Answer"])
+        opsi_benar = [ambil_modus_konsensus(row["Gold_Answer"])[0]]
         opsi_salah = [o for o in VALID_OPTIONS if o not in opsi_benar]
 
         prompt_dasar_soal = buat_prompt_dasar(row, template=base_template)
-        prompt_cot_soal = buat_prompt_dasar(row,template=cot_instruction)
+        prompt_dasar_cot_soal = buat_prompt_dasar_cot(row, template=base_cot_template)
         entry: dict[str, Any] = {}
         if keep_metadata:
             for meta_col in ("ID", "Value", "Value_English", "Gold_Answer"):
@@ -185,8 +178,7 @@ def prepare_batch_prompts(
 
         entry.update(
             {
-                "prompt": prompt_dasar_soal,
-                "prompt_cot":prompt_cot_soal,
+                "prompt": prompt_dasar_cot_soal,
                 "chosen_text_list": [],
                 "rejected_text_list": [],
             }
@@ -222,11 +214,11 @@ def generate_synthetic_dpo_dataset(
     use_chat_template: bool = True,
     enable_thinking: bool = False,
     base_template: str = BASE_PROMPT_TEMPLATE,
+    base_cot_template: str = BASE_COT_PROMPT_TEMPLATE,
     cot_template: str = COT_JUSTIFICATION_TEMPLATE,
-    cot_instruction: str= cot_instruction,
     keep_metadata: bool = False,
+    explode_rejected: bool = True,
 ) -> pd.DataFrame:
-    """Menjalankan batch inference menggunakan instance vLLM untuk pasangan chosen & rejected DPO."""
     if sampling_params is None:
         from vllm import SamplingParams
 
@@ -248,8 +240,8 @@ def generate_synthetic_dpo_dataset(
         use_chat_template=use_chat_template,
         enable_thinking=enable_thinking,
         base_template=base_template,
+        base_cot_template=base_cot_template,
         cot_template=cot_template,
-        cot_instruction=cot_instruction
         keep_metadata=keep_metadata,
     )
 
@@ -263,25 +255,39 @@ def generate_synthetic_dpo_dataset(
         if "<reason>\n\n</reason>" in cleaned_cot:
             empty_reason_count += 1
 
-        prompt_dasar_soal = hasil_per_baris[row_idx]["prompt"]
-        full_response = f"{prompt_dasar_soal}\n{cleaned_cot}"
         if tipe == "chosen":
-            hasil_per_baris[row_idx]["chosen_text_list"].append(full_response)
+            hasil_per_baris[row_idx]["chosen_text_list"].append(cleaned_cot)
         else:
-            hasil_per_baris[row_idx]["rejected_text_list"].append(full_response)
+            hasil_per_baris[row_idx]["rejected_text_list"].append(cleaned_cot)
 
     if empty_reason_count > 0:
         LOGGER.warning(
             "Terdapat %d respons dengan blok <reason> kosong. Pertimbangkan menaikkan --max-tokens.",
             empty_reason_count,
         )
-    return pd.DataFrame(hasil_per_baris)
+
+    df_result = pd.DataFrame(hasil_per_baris)
+    if explode_rejected:
+        df_result = df_result.explode("rejected_text_list").reset_index(drop=True)
+
+    return df_result
+
+
+def extract_sft_dataset(df_reasoning: pd.DataFrame) -> pd.DataFrame:
+    df_sft = df_reasoning[["prompt", "chosen_text_list"]].copy()
+    df_sft["chosen_text_list"] = df_sft["chosen_text_list"].apply(
+        lambda x: x[0] if isinstance(x, list) and len(x) > 0 else x
+    )
+    df_sft = df_sft.dropna(subset=["prompt", "chosen_text_list"])
+    df_sft["prompt"] = df_sft["prompt"].astype(str)
+    df_sft["chosen_text_list"] = df_sft["chosen_text_list"].astype(str)
+    df_sft["sft_text"] = df_sft["prompt"] + "\n" + df_sft["chosen_text_list"]
+    df_sft = df_sft.drop_duplicates(subset=["sft_text"]).drop(columns=["sft_text"]).reset_index(drop=True)
+    return df_sft
 
 
 def save_dataset(df: pd.DataFrame, output_path: Path) -> None:
-    """Menyimpan DataFrame hasil generasi ke format .json atau .jsonl dengan UTF-8."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    df = df.explode("rejected_text_list")
     records = df.to_dict(orient="records")
 
     suffix = output_path.suffix.lower()
